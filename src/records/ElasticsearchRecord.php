@@ -198,6 +198,13 @@ class ElasticsearchRecord extends ActiveRecord
         $this->trigger(self::EVENT_BEFORE_SEARCH, new SearchEvent(['query' => $query]));
         $queryParams = $this->getQueryParams($query);
         $highlightParams = $this->getHighlightParams();
+        // ES 7+ fails the whole search when a highlighted field is longer than
+        // 1,000,000 characters. Versions before 7.12 reject this option.
+        $db = static::getDb();
+        $db->open();
+        if (version_compare($db->serverVersion, '7.12', '>=')) {
+            $highlightParams += ['max_analyzed_offset' => 999999];
+        }
         return self::find()->query($queryParams)->highlight($highlightParams)->limit(self::find()->count())->all();
     }
 
