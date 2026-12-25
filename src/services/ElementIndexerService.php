@@ -145,7 +145,7 @@ class ElementIndexerService extends Component
 
         ElasticsearchRecord::$siteId = $element->siteId;
 
-        $deleted = ElasticsearchRecord::deleteAll(['_id' => $element->id]);
+        $deleted = $this->deleteDocument($element->id);
 
         // Mirror the delete into the rebuild target if a reindex is in progress,
         // otherwise the element resurrects after the alias swap.
@@ -154,7 +154,7 @@ class ElementIndexerService extends Component
             $previousOverride = ElasticsearchRecord::$overrideIndexName;
             ElasticsearchRecord::$overrideIndexName = $state['targetIndex'];
             try {
-                ElasticsearchRecord::deleteAll(['_id' => $element->id]);
+                $this->deleteDocument($element->id);
             } catch (\Throwable $e) {
                 Craft::warning(
                     "Failed mirroring delete of #{$element->id} into reindex target {$state['targetIndex']}: " . $e->getMessage(),
@@ -166,6 +166,26 @@ class ElementIndexerService extends Component
         }
 
         return $deleted;
+    }
+
+    /**
+     * Delete a document by its id, from the current site's index. Unlike
+     * ActiveRecord::deleteAll(), this doesn't search for the document first, so
+     * it works on documents that aren't searchable yet and doesn't fail on ones
+     * that are already gone.
+     * @return int The number of documents deleted
+     * @throws \yii\elasticsearch\Exception
+     */
+    public function deleteDocument(int $id): int
+    {
+        $response = ElasticsearchRecord::getDb()->createCommand()->delete(
+            ElasticsearchRecord::index(),
+            ElasticsearchRecord::type(),
+            $id
+        );
+
+        // A missing document is a 404, which the connection returns as false
+        return $response === false ? 0 : 1;
     }
 
     /**

@@ -51,7 +51,7 @@ class IndexElementJob extends BaseJob
             Craft::warning("Element #{$this->elementId} (site #{$this->siteId}) not found, removing from Elasticsearch index", __METHOD__);
             try {
                 ElasticsearchRecord::$siteId = $this->siteId;
-                ElasticsearchRecord::deleteAll(['_id' => $this->elementId]);
+                Elasticsearch::getInstance()->elementIndexerService->deleteDocument((int)$this->elementId);
             } catch (\yii\elasticsearch\Exception $deleteException) {
                 Craft::warning("Element #{$this->elementId} not found in Elasticsearch index either, skipping", __METHOD__);
             }
