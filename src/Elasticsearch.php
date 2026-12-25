@@ -30,7 +30,6 @@ use craft\services\Utilities;
 use craft\helpers\ArrayHelper;
 use craft\helpers\ElementHelper;
 use yii\elasticsearch\Exception;
-use yii\elasticsearch\Connection;
 use yii\elasticsearch\DebugPanel;
 use craft\commerce\elements\Product;
 use yii\debug\Module as DebugModule;
