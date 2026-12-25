@@ -336,7 +336,9 @@ class ElasticsearchRecord extends ActiveRecord
             )
         );
 
-        $db->put(static::index(), ['include_type_name' => 'false'], Json::encode($schema));
+        // ES 6 needs this to accept a mapping without a type name, ES 8+ rejects it
+        $options = $db->dslVersion < 7 ? ['include_type_name' => 'false'] : [];
+        $db->put(static::index(), $options, Json::encode($schema));
     }
 
     /**
